@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>商城管理 · 表情包强插</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f5f5f5;color:rgba(0,0,0,.88);
+       font:14px/1.5715 -apple-system,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif}
+  .page{min-width:1300px;background:#fff;min-height:100vh}
+  .head{padding:18px 22px;font-size:16px;font-weight:600;border-bottom:1px solid #f0f0f0}
+  .body{padding:0 22px 40px}
+
+  .tabs{display:flex;gap:32px;border-bottom:1px solid #f0f0f0;margin:20px 0 16px}
+  .tab{padding:10px 0;color:rgba(0,0,0,.88);cursor:default;position:relative}
+  .tab.on{color:#1677ff;font-weight:500}
+  .tab.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:#1677ff}
+
+  .card{border:1px solid #f0f0f0;border-radius:8px;padding:24px;margin-bottom:16px}
+  .filters{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 40px;align-items:center}
+  .fi{display:flex;align-items:center}
+  .fi label{width:92px;flex:none;text-align:right;padding-right:8px;color:rgba(0,0,0,.88)}
+  .fi label::after{content:"："}
+  .fi .ctl{flex:1}
+  .f-actions{grid-column:3;display:flex;justify-content:flex-end;gap:12px;align-items:center}
+
+  input.ipt,select.ipt,textarea.ipt{width:100%;height:32px;border:1px solid #d9d9d9;border-radius:6px;padding:4px 11px;
+     font:inherit;color:rgba(0,0,0,.88);background:#fff;outline:none}
+  select.ipt{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23bfbfbf' stroke-width='1.3'/%3E%3C/svg%3E") no-repeat right 11px center;padding-right:30px}
+  select.ipt.ph{color:#bfbfbf}
+  textarea.ipt{height:64px;resize:vertical}
+  .ipt:focus{border-color:#1677ff;box-shadow:0 0 0 2px rgba(5,145,255,.1)}
+  .ipt::placeholder{color:#bfbfbf}
+  .ipt.err{border-color:#ff4d4f}
+  .ipt:disabled{background:#f5f5f5;color:rgba(0,0,0,.25);cursor:not-allowed}
+
+  .btn{height:32px;padding:0 15px;border-radius:6px;border:1px solid #d9d9d9;background:#fff;color:rgba(0,0,0,.88);
+       font:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .btn:hover{color:#4096ff;border-color:#4096ff}
+  .btn.pri{background:#1677ff;border-color:#1677ff;color:#fff}
+  .btn.pri:hover{background:#4096ff}
+  .link{color:#1677ff;cursor:pointer;background:none;border:none;font:inherit;padding:0}
+  .link.danger{color:#ff4d4f}
+
+  .t-head{display:flex;align-items:center;justify-content:flex-end;margin-bottom:16px}
+  .t-tools{display:flex;align-items:center;gap:14px}
+  .ico{width:18px;height:18px;color:rgba(0,0,0,.75)}
+
+  .tbl-wrap{overflow-x:auto;position:relative}
+  table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%}
+  th,td{padding:16px 8px;text-align:left;border-bottom:1px solid #f0f0f0;white-space:nowrap;background:#fff}
+  th{background:#fafafa;font-weight:600;position:relative}
+  th+th::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);height:1.6em;width:1px;background:#f0f0f0}
+  td.op,th.op{position:sticky;right:0;box-shadow:-6px 0 8px -6px rgba(0,0,0,.15);min-width:210px}
+  td.op .ops{display:grid;grid-template-columns:repeat(3,auto);gap:4px 18px;justify-content:start}
+  .empty{text-align:center;color:rgba(0,0,0,.25);padding:40px 0}
+
+  .st{display:inline-flex;align-items:center;gap:6px}
+  .st::before{content:"";width:6px;height:6px;border-radius:50%;background:#d9d9d9}
+  .st.s1::before{background:#faad14}.st.s2::before{background:#52c41a}.st.s3::before{background:#1677ff}
+  .sec-t{font-weight:600;margin:4px 0 14px}
+
+  /* modal */
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;z-index:10;overflow:auto}
+  .mask.show{display:flex}
+  .modal{width:680px;background:#fff;border-radius:8px;margin:60px 0;box-shadow:0 6px 16px rgba(0,0,0,.08)}
+  .m-head{padding:16px 24px;font-size:16px;font-weight:600;display:flex;justify-content:space-between}
+  .m-head .x{cursor:pointer;color:rgba(0,0,0,.45);font-weight:400}
+  .m-body{padding:8px 24px 4px}
+  .m-foot{padding:12px 24px 20px;display:flex;justify-content:flex-end;gap:8px}
+  .fr{display:flex;margin-bottom:22px;position:relative}
+  .fr>label{width:110px;flex:none;text-align:right;padding:5px 8px 0 0}
+  .fr>label.req::before{content:"*";color:#ff4d4f;margin-right:4px}
+  .fr>label::after{content:"："}
+  .fr .ctl{flex:1;min-width:0}
+  .fr .tip{color:rgba(0,0,0,.45);font-size:13px;margin-top:4px}
+  .fr .msg{color:#ff4d4f;font-size:13px;margin-top:4px;display:none}
+  .fr.bad .msg{display:block}
+  .fr.hide{display:none}
+  .opts{display:flex;gap:24px;flex-wrap:wrap;padding-top:5px}
+  .opts label{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+  .opts input{accent-color:#1677ff;margin:0}
+  .opts label.dis{color:rgba(0,0,0,.25);cursor:not-allowed}
+  .inline{display:flex;align-items:center;gap:8px}
+  .inline .ipt{width:auto}
+  .name{color:rgba(0,0,0,.45);margin-top:4px;font-size:13px}
+  .sw{width:44px;height:22px;border-radius:11px;background:rgba(0,0,0,.25);position:relative;cursor:pointer;margin-top:5px;flex:none}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s}
+  .sw.on{background:#1677ff}.sw.on::after{left:24px}
+  .sw.dis{opacity:.4;cursor:not-allowed}
+
+  .confirm{width:416px;background:#fff;border-radius:8px;margin:180px 0;padding:24px;box-shadow:0 6px 16px rgba(0,0,0,.08)}
+  .confirm .ct{font-weight:600;font-size:16px;display:flex;gap:12px;align-items:flex-start}
+  .confirm .ct i{flex:none;width:22px;height:22px;border-radius:50%;background:#faad14;color:#fff;font-style:normal;text-align:center;line-height:22px;font-size:14px}
+  .confirm .cc{margin:8px 0 0 34px;color:rgba(0,0,0,.88)}
+  .confirm .cf{display:flex;justify-content:flex-end;gap:8px;margin-top:24px}
+  .toast{position:fixed;top:24px;left:50%;transform:translateX(-50%);background:#fff;padding:9px 12px;border-radius:8px;
+         box-shadow:0 6px 16px rgba(0,0,0,.08);display:none;z-index:30}
+  .toast.show{display:block}
+  .toast::before{content:"✓";display:inline-block;width:16px;height:16px;border-radius:50%;background:#52c41a;color:#fff;font-size:11px;text-align:center;line-height:16px;margin-right:8px}
+
+  /* 排序预览 */
+  .modal.wide{width:1060px}
+  .pv-q{display:flex;gap:12px;align-items:center;margin:4px 0 14px}
+  .pv-sum{background:#f0f5ff;border:1px solid #d6e4ff;border-radius:6px;padding:8px 12px;margin-bottom:14px}
+  .pv-sum b{color:#1677ff}
+  .pv-strip{display:flex;gap:18px;overflow-x:auto;padding:22px 12px 10px;background:#f6f7f8;border-radius:8px;margin-bottom:6px}
+  .pv-grp{flex:none;position:relative;padding-top:4px}
+  .pv-grp>.gl{position:absolute;top:-20px;left:0;font-size:12px;color:rgba(0,0,0,.45);white-space:nowrap}
+  .pv-grp>.gl b{color:#1677ff;font-weight:500}
+  .pv-tabs{display:flex;gap:6px}
+  .pv-t{width:56px;text-align:center;position:relative}
+  .pv-t i.tx{font-size:11px;letter-spacing:-1px;white-space:nowrap}
+  .pv-t i{display:flex;width:46px;height:46px;margin:0 auto;border-radius:8px;background:#fff;border:1px solid #e3e5e7;align-items:center;justify-content:center;font-style:normal;font-size:24px}
+  .pv-t span{display:block;font-size:11px;color:rgba(0,0,0,.65);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pv-t .bd{position:absolute;top:-6px;right:0;background:#ff7a45;color:#fff;font-size:10px;line-height:14px;padding:0 4px;border-radius:7px}
+  .pv-t.mute i{background:#eee;color:#bbb}
+  .pv-hint{color:rgba(0,0,0,.45);font-size:13px;margin:6px 0 14px}
+  table.pvt{width:100%}
+  table.pvt td,table.pvt th{padding:10px 8px;white-space:normal}
+  tr.over td{color:rgba(0,0,0,.35);background:#fafafa}
+  .chip{display:inline-block;font-size:12px;line-height:20px;padding:0 8px;border-radius:4px;background:#f0f0f0;color:rgba(0,0,0,.65)}
+  .chip.up{background:#e6f4ff;color:#1677ff}.chip.ins{background:#fff2e8;color:#d4380d}.chip.warn{background:#fff7e6;color:#d46b08}
+  .pv-dim{color:rgba(0,0,0,.45)}
+
+  /* UP 表情拖动排序 */
+  .pv-t.drag{cursor:grab}
+  .pv-t.drag i{box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .pv-t.dragging{opacity:.35}
+  .pv-t.ov i{outline:2px dashed #1677ff;outline-offset:2px}
+  .pv-t.lock i{border-color:#1677ff;background:#e6f4ff}
+  .pv-t .bd.up{background:#1677ff}
+  .pv-zone{border:1px dashed #bfbfbf;border-radius:8px;padding:14px 12px 8px;min-height:92px;display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start;background:#fafafa;position:relative;margin:4px 0 14px}
+  .pv-zone .zl{position:absolute;top:-10px;left:12px;background:#fff;padding:0 6px;font-size:12px;color:rgba(0,0,0,.45)}
+  .pv-zone .pv-t i{filter:grayscale(.6);opacity:.7}
+  .pv-bar{display:flex;align-items:center;gap:12px;background:#fffbe6;border:1px solid #ffe58f;border-radius:6px;padding:8px 12px;margin-bottom:12px}
+  .pv-bar .sp{flex:1}
+
+  .seg{display:inline-flex;background:#f5f5f5;border-radius:8px;padding:3px;margin-bottom:16px}
+  .seg .sg{padding:5px 18px;border-radius:6px;cursor:pointer;color:rgba(0,0,0,.65)}
+  .seg .sg.on{background:#fff;color:#1677ff;box-shadow:0 1px 2px rgba(0,0,0,.08);font-weight:500}
+  .fs-cap{font-size:13px;color:rgba(0,0,0,.65);margin-bottom:6px}
+  .pv-strip.fs{padding:12px;margin-bottom:6px;align-items:flex-start}
+  .pv-strip.fs .pv-t{flex:none}
+  .pv-t.me i{outline:2px solid #1677ff;outline-offset:2px;background:#e6f4ff}
+  .pv-t.mute{opacity:.45}
+  .fs-div{flex:none;align-self:stretch;border-left:1px dashed #bfbfbf;padding-left:8px;font-size:11px;color:rgba(0,0,0,.45);width:44px;line-height:1.3}
+  .fs-end{flex:none;width:56px;height:46px;border:1px dashed #bfbfbf;border-radius:8px;font-size:11px;color:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2}
+  .fs-end.ov{border-color:#1677ff;color:#1677ff}
+
+  /* 竖排拖动列表：序号 + 一个表情 + 名称 */
+  .vl{border:1px solid #f0f0f0;border-radius:8px;padding:6px 8px;background:#fafafa;max-height:320px;overflow-y:auto}
+  .vr{display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;margin:4px 0;background:#fff;border:1px solid #eee;border-radius:8px;font-size:14px;user-select:none}
+  .vr .ix{width:18px;flex:none;color:rgba(0,0,0,.35);font-size:12px;text-align:right}
+  .vr .hd{width:14px;flex:none;color:#bfbfbf;letter-spacing:-2px;font-size:14px}
+  .vr .ic{width:24px;flex:none;text-align:center;font-size:18px}
+  .vr .ic.tx{font-size:11px;letter-spacing:-1px;white-space:nowrap}
+  .vr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .vr.drag{cursor:grab}
+  .vr.drag:hover{border-color:#91caff}
+  .vr.me{border-color:#1677ff;background:#e6f4ff}
+  .vr.lock{background:#f5f9ff;border-style:dashed;border-color:#91caff}
+  .vr.mute{opacity:.5}
+  .vr.dragging{opacity:.35}
+  .vr.ov{outline:2px dashed #1677ff;outline-offset:1px}
+  .vr .ops{display:flex;gap:10px}
+  .vr .ops .link{font-size:12px;opacity:0}
+  .vr:hover .ops .link{opacity:1}
+  .vdiv{margin:8px 0 4px;text-align:center;font-size:12px;color:rgba(0,0,0,.45);border-top:1px dashed #bfbfbf;padding-top:6px}
+  .vend{height:32px;margin:4px 0;border:1px dashed #bfbfbf;border-radius:8px;font-size:12px;color:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}
+  .vend.ov{border-color:#1677ff;color:#1677ff}
+  .vg{font-size:12px;color:rgba(0,0,0,.45);margin:12px 2px 2px}
+  .sortwrap{display:flex;gap:28px;align-items:flex-start}
+  .sortl{width:480px;flex:none}
+  .sortr{flex:1;min-width:0}
+  .vr.chg{border-left:3px solid #1677ff;padding-left:9px}
+  .chip.out{background:#fff1f0;color:#cf1322}
+  .chip.in{background:#f6ffed;color:#389e0d}
+  .chip.mv{background:#e6f4ff;color:#1677ff}
+  .chip.dn{background:#fff7e6;color:#d46b08}
+  .diffbar{font-size:13px;margin-bottom:8px;color:rgba(0,0,0,.65)}
+  .diffbar b{color:#1677ff}
+  .fi .ctl{position:relative}
+  .clr{position:absolute;right:9px;top:50%;margin-top:-8px;width:16px;height:16px;border-radius:50%;background:#bfbfbf;color:#fff;font-size:9px;line-height:16px;text-align:center;cursor:pointer;display:none}
+  .clr:hover{background:#8c8c8c}
+  .ctl.hv .clr{display:block}
+  .ctl.hv input.ipt{padding-right:30px}
+  .ctl.hv select.ipt{background-image:none}
+  .x2{flex:none;font-size:12px;color:#1677ff;cursor:pointer}
+  .vr.ov .x2{color:inherit}
+  #u_mask .modal{width:940px}
+  .pl{border:1px solid #f0f0f0;border-radius:8px;background:#fafafa}
+  .pl-list{padding:2px 8px 8px;max-height:340px;overflow-y:auto}
+  .mvb{flex:none;width:24px;height:24px;border:1px solid #d9d9d9;border-radius:4px;background:#fff;color:rgba(0,0,0,.65);font-size:13px;line-height:22px;text-align:center;cursor:pointer}
+  .mvb:hover{border-color:#1677ff;color:#1677ff}
+  .mvb.dis{opacity:.3;pointer-events:none}
+  .pa{margin-top:12px}
+  .pa-h{font-size:12px;color:rgba(0,0,0,.45);margin-bottom:8px}
+  .pa-chips{display:flex;flex-wrap:wrap;gap:12px}
+  .pa-tile{position:relative;width:96px;height:96px;padding:6px 4px;border:1px solid #e5e6eb;border-radius:8px;background:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .pa-tile:hover{border-color:#1677ff;background:#f0f7ff}
+  .pa-cv{width:58px;height:58px;flex:none;border-radius:8px;background:#f5f6f8;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:30px;line-height:1}
+  .pa-cv img{width:100%;height:100%;object-fit:cover;display:block}
+  .pa-nm{width:100%;font-size:12px;line-height:16px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:rgba(0,0,0,.85)}
+  .pa-tile b{position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;background:#1677ff;color:#fff;font-weight:400;font-size:14px;line-height:17px;text-align:center}
+  .vr .cv{width:30px;height:30px;flex:none;border-radius:6px;object-fit:cover;background:#f5f6f8}
+  .tf{display:flex;gap:10px;align-items:stretch}
+  .tf-col{flex:1;min-width:0;border:1px solid #f0f0f0;border-radius:8px;background:#fafafa;display:flex;flex-direction:column}
+  .tf-h{padding:8px 12px;font-weight:600;font-size:14px;display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #f0f0f0;background:#fff;border-radius:8px 8px 0 0}
+  .tf-h span{font-weight:400;font-size:12px;color:rgba(0,0,0,.45)}
+  .tf-sub{padding:6px 12px 0;font-size:12px;color:rgba(0,0,0,.45)}
+  .tf-list{padding:2px 8px 8px;height:320px;overflow-y:auto}
+  .tf-mid{align-self:center;color:#bfbfbf;font-size:18px}
+  .tf-empty{margin:8px 0;height:64px;border:1px dashed #bfbfbf;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;color:rgba(0,0,0,.35);text-align:center;padding:0 12px}
+  #mask .modal{width:1070px}
+  #form.m-body{display:flex;gap:24px;align-items:flex-start}
+  #form .fcol{flex:1;min-width:0}
+  .pvcol{width:360px;flex:none;background:#fafafa;border:1px solid #f0f0f0;border-radius:8px;padding:12px 14px 14px;position:sticky;top:8px}
+  .pvt{font-weight:600;font-size:14px}
+  .pvt span{display:block;font-weight:400;font-size:12px;color:rgba(0,0,0,.45);margin-top:2px}
+  .phone{margin-top:10px;background:#fff;border:1px solid #e3e5e7;border-radius:10px;overflow:hidden}
+  .ptop{display:flex;align-items:center;padding:8px 8px 6px 8px;font-size:10px;color:#555}
+  .ptop .fw{display:flex;align-items:center;gap:3px;width:62px;flex:none}
+  .ptop .fw i{width:9px;height:9px;border:1px solid #b9b9bb;border-radius:50%}
+  .ptop .ics{display:flex;gap:12px;color:#8a8a8c}
+  .ptop .ics span{width:20px;height:20px;display:flex;align-items:center;justify-content:center}
+  .ptop .ics svg{width:18px;height:18px;display:block}
+  .ptop .ics .on{color:#ee6c9a}
+  .ptop b{margin-left:auto;width:46px;height:20px;line-height:20px;text-align:center;background:#fcd3e1;color:#fff;border-radius:10px;font-weight:400;font-size:11px}
+  .pbody{background:#f1f2f4;padding:6px 6px 8px;min-height:150px}
+  .phd{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#8b8b8f;margin:0 4px 4px;height:20px}
+  .phd b{font-size:11px;font-weight:400}
+  .phd b i{font-style:normal;color:#ff6699}
+  .phd .r{font-size:10px;color:#9a9a9d}
+  .pg5{display:grid;grid-template-columns:repeat(5,1fr);gap:4px 0}
+  .pc5{display:flex;flex-direction:column;align-items:center;height:62px;position:relative}
+  .pc5.lk img{filter:grayscale(1);opacity:.45}
+  .pc5 .l{position:absolute;top:16px;left:50%;transform:translateX(-50%);font-size:11px;line-height:1}
+  .pc5 .tg{position:absolute;top:-3px;left:50%;transform:translateX(-50%);font-size:8px;line-height:11px;padding:0 3px;border-radius:6px;background:#fff;color:#9499a0;border:1px solid #e3e5e7;white-space:nowrap;font-style:normal;z-index:1}
+  .pc5 .a{height:44px;display:flex;align-items:center;justify-content:center}
+  .pc5 img{max-width:46px;max-height:44px;display:block}
+  .pc5 span{font-size:10px;line-height:14px;color:#8b8b8f;margin-top:2px;white-space:nowrap}
+  .pblank{height:100px;display:flex;align-items:center;justify-content:center;font-size:12px;color:rgba(0,0,0,.35)}
+  .pbar{display:flex;gap:4px;align-items:flex-start;padding:0 4px 18px;background:#fff;box-shadow:0 -1px 3px rgba(0,0,0,.05);position:relative}
+  .pbar .grp{display:flex;flex-direction:column;align-items:center}
+  .pbar .row{display:flex;gap:0}
+  .pbar .hl{background:#f0f7ff;border-radius:0;padding:0 2px}
+  .ti{width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:18px;position:relative}
+  .ti img{width:26px;height:26px;border-radius:4px;display:block;object-fit:cover}
+  .ti.sel{background:#f1f2f4;box-shadow:inset 0 0 0 1px #d9dce1}
+  .ti.fade{opacity:.45}
+  .ti.ghost{border:1px dashed #bfbfbf;color:#bfbfbf;font-size:11px;margin:2px;width:30px;height:30px}
+  .ti.plain{color:#5f5f61;width:30px}
+  .ti.plain svg{width:18px;height:18px;display:block}
+  .ti.rec i{width:17px;height:17px;border-radius:50%;background:#f5709d;color:#fff;display:flex;align-items:center;justify-content:center}
+  .ti.rec svg{width:10px;height:10px;display:block}
+  .pcap{font-size:9px;color:rgba(0,0,0,.45);margin-top:2px;white-space:nowrap}
+  .caps{display:flex;gap:4px}
+  .caps span{width:31px;text-align:center;font-size:9px;color:rgba(0,0,0,.45);margin-top:2px}
+  .pnote{font-size:12px;margin-top:8px;color:rgba(0,0,0,.65)}
+  .pnote.err{color:#cf1322}
+  .pnote.warn{color:#d46b08}
+  .pnote.mute{color:rgba(0,0,0,.45)}
+  .sgl{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:#fff;border:1px solid #e3e5e7;border-radius:8px;box-shadow:0 6px 16px rgba(0,0,0,.12);z-index:30;max-height:260px;overflow:auto;display:none}
+  .sgl.on{display:block}
+  .sgl .it{display:flex;align-items:center;gap:8px;padding:6px 12px;cursor:pointer;font-size:13px;color:rgba(0,0,0,.85)}
+  .sgl .it:hover,.sgl .it.act{background:#f0f7ff}
+  .sgl .it i{font-style:normal;font-size:16px;width:20px;text-align:center}
+  .sgl .it em{margin-left:auto;font-style:normal;color:rgba(0,0,0,.45)}
+  .sgl .no{padding:8px 12px;color:rgba(0,0,0,.35);font-size:13px}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="head">商城管理</div>
+  <div class="body">
+    <div class="tabs">
+      <div class="tab">商城Banner</div>
+      <div class="tab">发售日历打标</div>
+      <div class="tab">推荐流强插</div>
+      <div class="tab on">表情包强插</div>
+      <div class="tab" onclick="location.href='emoji-icon-replace-admin.html'">表情icon替换</div>
+      <div class="tab">弹窗管理</div>
+    </div>
+
+
+    <div class="seg"><span class="sg" id="sgSort">UP关联表情</span><span class="sg" id="sgList">表情面板强插</span></div>
+
+    <div id="viewList">
+    <div class="card">
+      <div class="filters">
+        <div class="fi"><label>表情包</label><div class="ctl"><input class="ipt" id="qPkg" placeholder="输入表情包 ID 或名称"></div></div>
+        <div class="fi"><label>生效范围</label><div class="ctl"><select class="ipt ph" id="qScope"><option value="">请选择</option><option>全站</option><option>指定UP</option><option>指定稿件</option><option>指定话题</option></select></div></div>
+        <div class="fi"><label>状态</label><div class="ctl"><select class="ipt ph" id="qStatus"><option value="">请选择</option><option>待生效</option><option>生效中</option><option>已结束</option><option>已下线</option></select></div></div>
+        <div class="f-actions">
+          <button class="btn" id="reset">重 置</button>
+          <button class="btn pri" id="query">查 询</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="t-head">
+        <div class="t-tools">
+          <button class="btn pri" id="add">＋ 新建</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>ID</th><th>表情包 ID</th><th>表情包名称</th><th>面板位置</th><th>生效范围</th>
+            <th>生效时间</th><th>状态</th><th class="op">操作</th>
+          </tr></thead>
+          <tbody id="tb"></tbody>
+        </table>
+      </div>
+    </div>
+    </div>
+
+    <div id="viewSort" style="display:none">
+    <div class="card">
+      <div class="filters">
+        <div class="fi"><label>UP 主 UID</label><div class="ctl"><input class="ipt" id="u_qUid" placeholder="请输入"></div></div>
+        <div class="fi"><label>表情包</label><div class="ctl"><input class="ipt" id="u_qPkg" placeholder="输入表情包 ID 或名称"></div></div>
+        <div class="fi"><label>状态</label><div class="ctl"><select class="ipt ph" id="u_qStatus"><option value="">请选择</option><option>待生效</option><option>生效中</option><option>已结束</option><option>已下线</option></select></div></div>
+        <div class="f-actions">
+          <button class="btn" id="u_reset">重 置</button>
+          <button class="btn pri" id="u_query">查 询</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="t-head">
+        <div class="t-tools">
+          <button class="btn pri" id="u_add">＋ 新建</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>ID</th><th>UP 主 UID</th><th>UP 主名称</th><th>固定顺序</th><th>生效时间</th><th>状态</th><th class="op">操作</th>
+          </tr></thead>
+          <tbody id="u_tb"></tbody>
+        </table>
+      </div>
+    </div>
+    </div>
+  </div>
+</div>
+
+<!-- 新建 / 编辑 / 查看 -->
+<div class="mask" id="mask">
+  <div class="modal">
+    <div class="m-head"><span id="mTitle">新建表情包强插</span><span class="x" id="mClose">✕</span></div>
+    <div class="m-body" id="form"><div class="fcol">
+      <div class="fr" id="r-pkg"><label class="req">表情包 ID</label><div class="ctl">
+        <input class="ipt" id="fPkg" placeholder="请输入表情包 ID">
+        <div class="name" id="fPkgName"></div>
+        <div class="msg">请输入有效的表情包 ID</div></div></div>
+
+      <div class="fr" id="r-pos"><label class="req">面板位置</label><div class="ctl">
+        <div class="opts">
+          <label><input type="radio" name="pos" value="1">第 1 位</label>
+          <label><input type="radio" name="pos" value="2">第 2 位</label>
+        </div>
+        <div class="tip">N 不计入 UP关联表情包的数量</div>
+        <div class="msg">请选择面板位置</div></div></div>
+
+      <div class="fr" id="r-scope"><label class="req">生效范围</label><div class="ctl">
+        <div class="opts">
+          <label><input type="radio" name="scope" value="全站" checked>全站</label>
+          <label><input type="radio" name="scope" value="指定UP">指定UP</label>
+          <label><input type="radio" name="scope" value="指定稿件">指定稿件</label>
+          <label><input type="radio" name="scope" value="指定话题">指定话题</label>
+        </div></div></div>
+
+      <div class="fr hide" id="r-ids"><label class="req" id="idsLabel">UP 主 UID</label><div class="ctl">
+        <textarea class="ipt" id="fIds" placeholder="多个用英文逗号分隔"></textarea>
+        <div class="msg">请输入</div></div></div>
+
+
+
+      <div class="fr" id="r-time"><label class="req">生效时间</label><div class="ctl">
+        <div class="inline">
+          <input class="ipt" type="datetime-local" id="fStart" style="width:220px">
+          <span>至</span>
+          <input class="ipt" type="datetime-local" id="fEnd" style="width:220px">
+        </div>
+        <div class="msg" id="timeMsg">请选择生效时间</div></div></div>
+    </div>
+    <div class="pvcol" id="pvBox"></div>
+    </div>
+    <div class="m-foot" id="mFoot">
+      <button class="btn" id="mCancel">取 消</button>
+      <button class="btn pri" id="mOk">确 定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 确认框 -->
+<div class="mask" id="cMask">
+  <div class="confirm">
+    <div class="ct"><i>!</i><span id="cTitle"></span></div>
+    <div class="cc" id="cText"></div>
+    <div class="cf"><button class="btn" id="cNo">取 消</button><button class="btn pri" id="cYes">确 定</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- 新建 / 编辑 / 查看 -->
+<div class="mask" id="u_mask">
+  <div class="modal">
+    <div class="m-head"><span id="u_mTitle">新建UP关联表情排序</span><span class="x" id="u_mClose">✕</span></div>
+    <div class="m-body" id="u_form">
+      <div class="fr" id="u_r-uid"><label class="req">UP 主 UID</label><div class="ctl">
+        <input class="ipt" id="u_fUid" placeholder="请输入 UP 主 UID">
+        <div class="name" id="u_fUidName"></div>
+        <div class="msg">该 UP 暂无关联表情包</div></div></div>
+
+      <div class="fr" id="u_r-time"><label class="req">生效时间</label><div class="ctl">
+        <div class="inline">
+          <input class="ipt" type="datetime-local" id="u_fStart" style="width:220px">
+          <span>至</span>
+          <input class="ipt" type="datetime-local" id="u_fEnd" style="width:220px">
+        </div>
+        <div class="tip" id="u_timeTip">同一 UP 同一时间只能有一条排序</div>
+        <div class="msg" id="u_timeMsg">请选择生效时间</div></div></div>
+
+
+      <div class="fr" id="u_r-order"><label class="req">固定顺序</label><div class="ctl">
+        <div id="u_edBox"></div>
+        <div class="tip" id="u_edTip"></div>
+        <div class="msg">请至少固定 1 个表情包</div></div></div>
+    </div>
+    <div class="m-foot" id="u_mFoot">
+      <button class="btn" id="u_mCancel">取 消</button>
+      <button class="btn pri" id="u_mOk">确 定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 确认框 -->
+<div class="mask" id="u_cMask">
+  <div class="confirm">
+    <div class="ct"><i>!</i><span id="u_cTitle"></span></div>
+    <div class="cc" id="u_cText"></div>
+    <div class="cf"><button class="btn" id="u_cNo">取 消</button><button class="btn pri" id="u_cYes">确 定</button></div>
+  </div>
+</div>
+<div class="toast" id="u_toast"></div>
+
+<script>
+const NOW = new Date('2026-12-07T10:00');
+const PKG = {'30211':'冬日小企鹅','30188':'年度弹幕热词','30156':'跨年倒计时','29874':'猫猫破防了','31005':'小花花','31002':'花海日常','31008':'赏花','31011':'蹦蹦跳跳','31015':'可爱捏','31019':'集合啦','31022':'头脑风暴','31026':'买它','31030':'勾引','31033':'嘲嘲啦','31040':'企鹅日常','31041':'冬日围巾'};
+let rows = [
+  {id:205,pkg:'30211',pos:'1',scope:'全站',ids:'',start:'2026-12-05T00:00',end:'2026-12-12T23:59',off:false},
+  {id:203,pkg:'29874',pos:'2',scope:'指定UP',ids:'546195,1577804',start:'2026-11-20T00:00',end:'2026-11-30T23:59',off:false},
+  {id:202,pkg:'30156',pos:'2',scope:'全站',ids:'',start:'2026-12-01T00:00',end:'2026-12-31T23:59',off:true},
+];
+const $ = s => document.querySelector(s);
+const fmt = s => s.replace('T',' ');
+function status(r){
+  if(r.off) return '已下线';
+  if(NOW < new Date(r.start)) return '待生效';
+  if(NOW > new Date(r.end)) return '已结束';
+  return '生效中';
+}
+function render(list){
+  const tb = $('#tb');
+  if(!list.length){tb.innerHTML='<tr><td colspan="8" class="empty">暂无数据</td></tr>';return;}
+  tb.innerHTML = list.map(r=>{
+    const s = status(r), lv = s==='待生效'||s==='生效中';
+    const cls = s==='待生效'?'s1':s==='生效中'?'s2':'';
+    return `<tr>
+      <td>${r.id}</td><td>${r.pkg}</td><td>${PKG[r.pkg]||'—'}</td>
+      <td>第 ${r.pos} 位</td>
+      <td>${r.scope}${r.ids?'（'+r.ids.split(',').length+'个）':''}</td>
+      <td>${fmt(r.start)} 至 ${fmt(r.end)}</td>
+      <td><span class="st ${cls}">${s}</span></td>
+      <td class="op"><div class="ops">
+        <button class="link" onclick="openForm('copy',${r.id})">复制</button>
+        <button class="link" onclick="openForm('view',${r.id})">查看</button>
+        ${lv?`<button class="link" onclick="openForm('edit',${r.id})">编辑</button>
+        <button class="link danger" onclick="offline(${r.id})">下线</button>`:''}
+      </div></td></tr>`;
+  }).join('');
+}
+function doQuery(){
+  const q=$('#qPkg').value.trim(), scope=$('#qScope').value, st=$('#qStatus').value;
+  const m=/^(\d+)\s*-/.exec(q), idq=m?m[1]:(/^\d+$/.test(q)?q:'');   // 选中下拉项后是「id-名称」，纯数字按 ID，其余按名称
+  render(rows.filter(r=>(!q||(idq?r.pkg===idq:(PKG[r.pkg]||'').includes(q)))&&(!scope||r.scope===scope)&&(!st||status(r)===st)));
+}
+document.querySelectorAll('select.ipt').forEach(s=>s.addEventListener('change',()=>s.classList.toggle('ph',!s.value)));
+$('#query').onclick=doQuery;
+$('#reset').onclick=()=>{$('#qPkg').value='';['#qScope','#qStatus'].forEach(i=>{$(i).value='';$(i).classList.add('ph')});render(rows)};
+
+/* ---------- 表单 ---------- */
+let mode='new', editing=null;
+const form=$('#form');
+const ICON={'30211':'🐧','30188':'💬','30156':'🎆','29874':'🐱','31005':'🌼','31002':'🌸','31008':'🌷','31011':'💃','31015':'🥰','31019':'📣','31022':'🧠','31026':'🛒','31030':'😏','31033':'😝','31040':'🐧','31041':'🧣'};
+/* 右侧 C 端预览：参照真实评论区面板画的示意图。占用情况只按弹窗里选的「生效范围 + 生效时间」这个场景判断，不代表所有用户看到的全部结果 */
+const PV_SVG=b=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${b}</svg>`;
+const PV_IC={
+  kb:PV_SVG('<rect x="2.5" y="5.5" width="19" height="13" rx="3"/><path d="M6.5 9.5h.01M9.5 9.5h.01M12.5 9.5h.01M15.5 9.5h.01M18 9.5h.01M7.5 12.5h.01M10.5 12.5h.01M13.5 12.5h.01M16.5 12.5h.01M8 15.5h8"/>'),
+  at:PV_SVG('<circle cx="12" cy="12" r="3.6"/><path d="M15.6 8.6v5a2.3 2.3 0 0 0 4.6 0V12a8.2 8.2 0 1 0-3.3 6.6"/>'),
+  img:PV_SVG('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4 17.5l5-4.5 3.5 3 3-2.5 4.5 4"/>'),
+  plus:PV_SVG('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v9M7.5 12h9"/>'),
+  gear:PV_SVG('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8l1.6 2.2 2.6-.7.9 2.6 2.6.9-.7 2.6 2.2 1.6-2.2 1.6.7 2.6-2.6.9-.9 2.6-2.6-.7L12 21.2l-1.6-2.2-2.6.7-.9-2.6-2.6-.9.7-2.6L2.8 12l2.2-1.6-.7-2.6 2.6-.9.9-2.6 2.6.7z"/>'),
+  sch:PV_SVG('<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/>'),
+  clk:PV_SVG('<path d="M12 6v6.5h5" stroke-width="2.4"/>')
+};
+/* 预览用封面：与「固定顺序」列表里的封面一致（占位图） */
+const PV_COV={'31005':1,'29874':2,'31002':3,'31008':4,'31011':5,'31015':6,'31019':7,'31022':8,'31026':9,'31030':10};
+const pvCv=k=>PV_COV[k]?`<img src="img/emoji-cover/cover-${String(PV_COV[k]).padStart(2,'0')}.png" alt="">`:(ICON[k]||'🎁');
+function renderPv(){
+  const L=10, UPD=window.UPS_DATA||{};
+  const pkg=$('#fPkg').value.trim(), pos=(form.querySelector('[name=pos]:checked')||{}).value||'';
+  const scope=form.querySelector('[name=scope]:checked').value, ids=$('#fIds').value.replace(/\s/g,'');
+  const st=$('#fStart').value, en=$('#fEnd').value;
+  const name=pkg?(PKG[pkg]||(pkg.length>=5?'示例表情包':'')):'', ic=ICON[pkg]||'🎁';
+  const idList=ids.split(',').filter(Boolean), cnt=idList.length, first=idList[0]||'';
+  const md=t=>t.slice(5,16).replace('T',' ');
+  const a=st||'1970-01-01T00:00', b=en||'2999-01-01T00:00';
+  const up=scope==='指定UP'&&cnt===1?UPD[first]:null;      // 只填一个 UP 时，才能画出它的关联表情
+  /* 只有填了有效的表情包 ID 并且选了面板位置，该位置才显示封面；其余都是默认虚线框。不读取已有配置，也不标红 */
+  const slot=p=>(name&&pos&&String(p)===pos)
+    ?`<div class="ti sel">${pvCv(pkg)}</div>`
+    :'<div class="ti ghost">···</div>';
+  const upGrp=up
+    ?`<div class="row">${up.base.slice(0,2).map(k=>`<div class="ti fade">${pvCv(k)}</div>`).join('')}</div><div class="pcap">UP关联位</div>`
+    :`<div class="row"><div class="ti fade">${pvCv("31005")}</div></div><div class="pcap">UP关联位</div>`;
+  const right='<span class="r" style="color:#ff6699">获取同款 ›</span>';
+  const body=name
+    ?`<div class="phd"><b><i>👕</i> ${name}</b>${right}</div><div class="pg5">${['求暴富','你说得对','好多人啊','画地为牢','干杯','恭喜发财','发发发','跨年','恰恰相反','财源滚滚'].map((n,i)=>`<div class="pc5 lk"><em class="tg">♡ 专属</em><div class="a"><img src="img/emoji-real/st${String(i+1).padStart(2,'0')}.png" alt=""></div><i class="l">🔒</i><span>${n}</span></div>`).join('')}</div>`
+    :'<div class="pblank">输入表情包 ID 后显示</div>';
+  $('#pvBox').innerHTML=`<div class="pvt">C 端预览<span>示意图</span></div>
+    <div class="phone">
+      <div class="ptop"><span class="fw"><i></i>转到动态</span><span class="ics"><span class="on">${PV_IC.kb}</span><span>${PV_IC.at}</span><span>${PV_IC.img}</span><span>${PV_IC.plus}</span></span><b>发布</b></div>
+      <div class="pbody">${body}</div>
+      <div class="pbar">
+        <div class="grp"><div class="row"><div class="ti plain">${PV_IC.gear}</div><div class="ti plain">${PV_IC.sch}</div><div class="ti plain rec"><i>${PV_IC.clk}</i></div></div></div>
+        <div class="grp">${upGrp}</div>
+        <div class="grp hl"><div class="row">${slot(1)}${slot(2)}</div><div class="caps"><span>第 1 位</span><span>第 2 位</span></div></div>
+        <div class="grp"><div class="row"><div class="ti fade">${pvCv("31008")}</div><div class="ti fade">${pvCv("31011")}</div></div><div class="pcap">使用中</div></div>
+      </div>
+    </div>`;
+}
+function sync(){
+  form.querySelectorAll('[name=scope]').forEach(i=>{ i.disabled = mode==='view'; });
+  const sc=form.querySelector('[name=scope]:checked').value;
+  $('#r-ids').classList.toggle('hide',sc==='全站');
+  $('#idsLabel').textContent={'指定UP':'UP 主 UID','指定稿件':'稿件 BV 号','指定话题':'话题 ID'}[sc]||'';
+  renderPv();
+}
+form.addEventListener('change',sync);
+form.addEventListener('input',renderPv);
+$('#fPkg').addEventListener('input',()=>{
+  const v=$('#fPkg').value.trim();
+  $('#fPkgName').textContent = v ? (PKG[v]?'表情包名称：'+PKG[v]:(v.length>=5?'表情包名称：示例表情包':'')) : '';
+});
+function fill(r){
+  $('#fPkg').value=r?r.pkg:''; $('#fPkg').dispatchEvent(new Event('input'));
+  form.querySelectorAll('[name=pos]').forEach(i=>i.checked=!!r&&i.value===r.pos);
+  form.querySelectorAll('[name=scope]').forEach(i=>i.checked=i.value===(r?r.scope:'全站'));
+  $('#fIds').value=r?r.ids:'';
+  $('#fStart').value=r?r.start:''; $('#fEnd').value=r?r.end:'';
+  form.querySelectorAll('.fr').forEach(f=>f.classList.remove('bad'));
+  sync();
+}
+function openForm(m,id){
+  mode=m; editing=id?rows.find(r=>r.id===id):null;
+  $('#mTitle').textContent={new:'新建表情包强插',copy:'新建表情包强插',edit:'编辑表情包强插',view:'查看表情包强插'}[m];
+  fill(editing);
+  if(m==='copy'){ $('#fStart').value=''; $('#fEnd').value=''; }
+  const ro=m==='view', started = m==='edit' && status(editing)==='生效中';
+  form.querySelectorAll('input,select,textarea').forEach(el=>el.disabled=ro);
+  if(started){ $('#fPkg').disabled=true; $('#fStart').disabled=true; }   // 生效中只能改结束时间等
+  sync();
+  renderPv();
+  $('#mFoot').style.display=ro?'none':'flex';
+  $('#mask').classList.add('show');
+}
+const close=()=>$('#mask').classList.remove('show');
+$('#mClose').onclick=close; $('#mCancel').onclick=close;
+$('#add').onclick=()=>openForm('new');
+
+function bad(id,on,msg){ const f=$(id); f.classList.toggle('bad',on); if(msg) f.querySelector('.msg').textContent=msg; return on; }
+function collect(){
+  const v={pkg:$('#fPkg').value.trim(),pos:(form.querySelector('[name=pos]:checked')||{}).value||'',scope:form.querySelector('[name=scope]:checked').value,ids:$('#fIds').value.replace(/\s/g,''),
+    start:$('#fStart').value,end:$('#fEnd').value};
+  let e=false;
+  e|=bad('#r-pkg',!/^\d{5,}$/.test(v.pkg));
+  e|=bad('#r-pos',!['1','2'].includes(v.pos),'请选择面板位置');
+  e|=bad('#r-ids',v.scope!=='全站'&&!v.ids,'请输入'+$('#idsLabel').textContent);
+  let tm='';
+  if(!v.start||!v.end) tm='请选择生效时间';
+  else if(new Date(v.end)<=new Date(v.start)) tm='结束时间需晚于开始时间';
+  else if((new Date(v.end)-new Date(v.start))>30*864e5) tm='生效时长不能超过 30 天';
+  else if(new Date(v.end)<=NOW) tm='结束时间需晚于当前时间';
+  e|=bad('#r-time',!!tm,tm);
+  if(e) return null;
+  if(v.scope==='全站') v.ids='';
+  return v;
+}
+/* 两条强插的生效范围是否可能命中同一页面：任一方全站；同类型看 ID 有无重复；不同类型（如指定UP 和指定稿件）按有交集处理 */
+function scopeOverlap(a,b){
+  if(a.scope==='全站'||b.scope==='全站'||a.scope!==b.scope) return true;
+  const A=new Set(a.ids.split(',').filter(Boolean));
+  return b.ids.split(',').some(x=>A.has(x));
+}
+function conflict(v){
+  return rows.find(r=>!(mode==='edit'&&r===editing) && !r.off && status(r)!=='已结束'
+    && r.pos===v.pos && scopeOverlap(r,v)
+    && new Date(r.start)<new Date(v.end) && new Date(v.start)<new Date(r.end));
+}
+function confirmBox(title,text,yes){
+  $('#cTitle').textContent=title; $('#cText').textContent=text;
+  $('#cMask').classList.add('show');
+  $('#cYes').onclick=()=>{ $('#cMask').classList.remove('show'); yes(); };
+}
+$('#cNo').onclick=()=>$('#cMask').classList.remove('show');
+function toast(t){ $('#toast').textContent=t; $('#toast').classList.add('show'); setTimeout(()=>$('#toast').classList.remove('show'),1800); }
+function save(v){
+  if(mode==='edit') Object.assign(editing,v);
+  else rows.unshift({id:Math.max(...rows.map(r=>r.id))+1,off:false,...v});
+  close(); doQuery(); toast(mode==='edit'?'保存成功':'新建成功');
+}
+$('#mOk').onclick=()=>{
+  const v=collect(); if(!v) return;
+  const c=conflict(v);
+  if(c){ bad('#r-pos',true,`第 ${v.pos} 位在该时间段已有强插（ID ${c.id}，${PKG[c.pkg]||c.pkg}，${fmt(c.start)} 至 ${fmt(c.end)}），不可强插`); return; }
+  save(v);
+};
+function offline(id){
+  const r=rows.find(x=>x.id===id);
+  confirmBox('确认下线吗？',`下线后「${PKG[r.pkg]||r.pkg}」评论区立即恢复为线上规则，不可恢复。`,()=>{ r.off=true; doQuery(); toast('已下线'); });
+}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).classList.remove('show'));
+
+render(rows);
+
+</script>
+<script>
+(function(){
+const NOW = new Date('2026-12-07T10:00');
+const UP_LIMIT = 10;   // 面板最多展示的 UP 关联表情包个数（现网 10，调整见待拍板）
+const PKG = {'30211':'冬日小企鹅','30188':'年度弹幕热词','30156':'跨年倒计时','29874':'猫猫破防了'};
+const ICONS = {'30211':'🐧'};
+const COVER = {'31005':'img/emoji-cover/cover-01.png','29874':'img/emoji-cover/cover-02.png','31002':'img/emoji-cover/cover-03.png','31008':'img/emoji-cover/cover-04.png','31011':'img/emoji-cover/cover-05.png','31015':'img/emoji-cover/cover-06.png','31019':'img/emoji-cover/cover-07.png','31022':'img/emoji-cover/cover-08.png','31026':'img/emoji-cover/cover-09.png','31030':'img/emoji-cover/cover-10.png'};   // 表情包封面：没有封面的先用表情图标顶着
+const UPS = {
+  '546195':{name:'花海小姐姐',packs:[
+    ['29874','猫猫破防了','🐱',90,'2026-10-02'],['31005','小花花','🌼',80,'2026-11-30'],['31002','花海日常','🌸',80,'2026-09-15'],
+    ['31008','赏花','🌷',70,'2026-08-20'],['31011','蹦蹦跳跳','💃',70,'2026-06-18'],['30188','年度弹幕热词','💬',60,'2025-11-20'],
+    ['31015','可爱捏','🥰',50,'2026-05-01'],['31019','集合啦','📣',40,'2026-04-10'],['31022','头脑风暴','🧠',30,'2026-03-05'],
+    ['31026','买它','🛒',30,'2026-02-14'],['31030','勾引','😏',20,'2026-01-12'],['31033','嘲嘲啦','😝',10,'2025-12-30']]},
+  '1577804':{name:'小企鹅工坊',packs:[
+    ['29874','猫猫破防了','🐱',90,'2026-10-02'],['31040','企鹅日常','🐧',50,'2026-07-01'],['31041','冬日围巾','🧣',20,'2026-12-01']]}
+};
+Object.values(UPS).forEach(u=>{
+  u.packs.sort((a,b)=>b[4].localeCompare(a[4]));   // 后台展示：最新上线在前（用户视角还有「已获取在前」，因人而异）
+  u.base=u.packs.map(p=>p[0]);
+  u.packs.forEach(p=>{ PKG[p[0]]=p[1]; ICONS[p[0]]=p[2]; });
+});
+let cfgs = [
+  {id:3,uid:'546195',pin:['30188','31005'],start:'2027-01-01T00:00',end:'2027-01-15T23:59',off:false},
+  {id:4,uid:'546195',pin:['30188'],start:'2026-12-05T00:00',end:'2026-12-31T23:59',off:false},
+  {id:2,uid:'1577804',pin:['31041'],start:'2026-12-10T10:00',end:'2026-12-25T23:59',off:false},
+  {id:1,uid:'546195',pin:['31033','31030'],start:'2026-11-01T00:00',end:'2026-11-30T23:59',off:false},
+];
+const $ = s => document.querySelector(s);
+const nm = k => PKG[k]||k;
+const fmt = s => s.replace('T',' ');
+const mdhm = t => t.slice(5,16).replace('T',' ');
+function status(r){
+  if(r.off) return '已下线';
+  if(NOW < new Date(r.start)) return '待生效';
+  if(NOW > new Date(r.end)) return '已结束';
+  return '生效中';
+}
+function render(list){
+  const tb=$('#u_tb');
+  if(!list.length){ tb.innerHTML='<tr><td colspan="7" class="empty">暂无数据</td></tr>'; return; }
+  tb.innerHTML=list.map(r=>{
+    const s=status(r), lv=s==='待生效'||s==='生效中', cls=s==='待生效'?'s1':s==='生效中'?'s2':'';
+    const u=UPS[r.uid], sum=u?(r.pin.length?r.pin.slice(0,3).map((k,i)=>`${i+1} ${nm(k)}`).join('　')+(r.pin.length>3?`　…共 ${r.pin.length} 个`:''):'未固定'):'—';
+    return `<tr><td>${r.id}</td><td>${r.uid}</td><td>${u?u.name:'—'}</td><td>${sum}</td>
+      <td>${fmt(r.start)} 至 ${fmt(r.end)}</td><td><span class="st ${cls}">${s}</span></td>
+      <td class="op"><div class="ops">
+        <button class="link" onclick="uOpenForm('copy',${r.id})">复制</button>
+        <button class="link" onclick="uOpenForm('view',${r.id})">查看</button>
+        ${lv?`<button class="link" onclick="uOpenForm('edit',${r.id})">编辑</button>
+        <button class="link danger" onclick="uOffline(${r.id})">下线</button>`:''}
+      </div></td></tr>`;
+  }).join('');
+}
+/* 按表情包 ID / 名称反查：哪些 UP 关联了它 */
+function packHit(q){
+  q=(q||'').trim(); if(!q) return [];
+  const mi=/^(\d+)\s*-/.exec(q); if(mi) q=mi[1];   // 选中下拉项后是「id-名称」，按 ID 查
+  const m=p=>p[0]===q||p[1].includes(q);
+  return Object.entries(UPS).filter(([,u])=>u.packs.some(m)).map(([uid,u])=>({uid,name:u.name,hits:u.packs.filter(m)}));
+}
+function doQuery(){
+  const uid=$('#u_qUid').value.trim(), st=$('#u_qStatus').value, pk=$('#u_qPkg').value.trim();
+  const ups=pk?new Set(packHit(pk).map(x=>x.uid)):null;
+  const list=cfgs.filter(r=>(!uid||r.uid===uid)&&(!st||status(r)===st)&&(!ups||ups.has(r.uid)));
+  render(list);
+  if(!list.length&&pk){
+    const h=packHit(pk);
+    $('#u_tb').innerHTML='<tr><td colspan="7" class="empty">'+(h.length
+      ?`没有符合条件的排序配置。关联了「${pk}」的 UP：${h.map(x=>`${x.name}（${x.uid}）`).join('、')}，可点「新建」为它配置排序`
+      :`没有找到「${pk}」，请确认表情包 ID 或名称`)+'</td></tr>';
+  }
+}
+document.querySelectorAll('select.ipt').forEach(s=>s.addEventListener('change',()=>s.classList.toggle('ph',!s.value)));
+$('#u_query').onclick=doQuery;
+$('#u_reset').onclick=()=>{ $('#u_qUid').value=''; $('#u_qPkg').value=''; ['#u_qStatus'].forEach(i=>{ $(i).value=''; $(i).classList.add('ph'); }); render(cfgs); };
+
+/* ---------- 弹窗：选 UP、时间，再拖动排序 ---------- */
+let mode='new', editing=null, ed={u:null,uid:'',pin:[]};
+const form=$('#u_form');
+function setUid(uid){
+  const u=UPS[uid.trim()];
+  ed.uid=uid.trim(); ed.u=u||null; ed.pin=[];
+  $('#u_fUidName').textContent=u?`UP 主名称：${u.name}，关联表情包 ${u.base.length} 个`:(uid.trim()?'':'');
+  drawEd();
+}
+$('#u_fUid').addEventListener('input',()=>setUid($('#u_fUid').value));
+/* 固定顺序：只有被固定的表情包按这里的顺序排在最前，所有用户一致；其余沿用现网规则（已获取在前，再按最新上线在前） */
+function drawEd(){
+  const ro=mode==='view', L=UP_LIMIT;
+  if(!ed.u){ $('#u_edBox').innerHTML=''; $('#u_edTip').textContent='填写 UP 主 UID 后显示其关联表情包'; return; }
+  $('#u_edTip').textContent='';
+  const pin=ed.pin, rest=ed.u.base.filter(k=>!pin.includes(k));
+  const ic=k=>{ if(COVER[k]) return `<img class="cv" src="${COVER[k]}" alt="">`; const c=ICONS[k]||'🎁'; return `<span class="ic ${c.length>3?'tx':''}">${c}</span>`; };
+  const tile=k=>`<span class="pa-cv">${COVER[k]?`<img src="${COVER[k]}" alt="">`:(ICONS[k]||'🎁')}</span>`;
+  let rh='';
+  pin.forEach((k,i)=>{
+    if(i===L) rh+=`<div class="vdiv">以下超出展示上限（${L} 个），不展示</div>`;
+    const mv=ro?'':`<span class="mvb ${i===0?'dis':''}" title="上移" onclick="uEdMove(event,'${k}',-1)">↑</span><span class="mvb ${i===pin.length-1?'dis':''}" title="下移" onclick="uEdMove(event,'${k}',1)">↓</span>`;
+    rh+=`<div class="vr chg ${i>=L?'mute':''}"><span class="ix">${i+1}</span>${ic(k)}<span class="nm">${nm(k)}</span>${mv}${ro?'':`<span class="x2" onclick="uEdUnpin(event,'${k}')">移除</span>`}</div>`;
+  });
+  if(!pin.length) rh=`<div class="tf-empty">${ro?'未固定':'还没有固定的表情包，从下方点选添加'}</div>`;
+  const add=ro||!rest.length?'':`<div class="pa"><div class="pa-h">点击添加到固定列表</div><div class="pa-chips">${rest.map(k=>`<span class="pa-tile" title="${nm(k)}" onclick="uEdPin(event,'${k}')"><b>+</b>${tile(k)}<span class="pa-nm">${nm(k)}</span></span>`).join('')}</div></div>`;
+  const old=$('#u_plList')?$('#u_plList').scrollTop:0;
+  $('#u_edBox').innerHTML=`<div class="pl">
+    <div class="tf-h">固定在最前<span>共 ${pin.length} 个${!ro&&pin.length?` · <a href="javascript:void(0)" style="color:#1677ff" onclick="uEdReset()">清空</a>`:''}</span></div>
+    <div class="tf-sub">从上到下 = 用户面板第 1、2、3 位……，所有用户一致。没固定的排在后面：已获取在前，再最新上线在前</div>
+    <div class="pl-list" id="u_plList">${rh}</div></div>${add}`;
+  if($('#u_plList')) $('#u_plList').scrollTop=old;
+}
+function uEdMove(e,k,d){
+  e.stopPropagation(); if(mode==='view') return;
+  const i=ed.pin.indexOf(k), j=i+d; if(i<0||j<0||j>=ed.pin.length) return;
+  [ed.pin[i],ed.pin[j]]=[ed.pin[j],ed.pin[i]]; drawEd();
+}
+function uEdPin(e,k){ e.stopPropagation(); if(mode==='view') return; if(!ed.pin.includes(k)) ed.pin.push(k); drawEd(); }
+function uEdUnpin(e,k){ e.stopPropagation(); if(mode==='view') return; ed.pin=ed.pin.filter(x=>x!==k); drawEd(); }
+function uEdReset(){ ed.pin=[]; drawEd(); }
+
+function fill(r){
+  $('#u_fUid').value=r?r.uid:''; setUid(r?r.uid:'');
+  ed.pin=r?r.pin.slice():[];
+  $('#u_fStart').value=r?r.start:''; $('#u_fEnd').value=r?r.end:'';
+  form.querySelectorAll('.fr').forEach(f=>f.classList.remove('bad'));
+}
+function uOpenForm(m,id){
+  mode=m; editing=id?cfgs.find(r=>r.id===id):null;
+  $('#u_mTitle').textContent={new:'新建UP关联表情排序',copy:'新建UP关联表情排序',edit:'编辑UP关联表情排序',view:'查看UP关联表情排序'}[m];
+  fill(editing);
+  if(m==='copy'){ $('#u_fStart').value=''; $('#u_fEnd').value=''; }
+  const ro=m==='view', started=m==='edit'&&status(editing)==='生效中';
+  form.querySelectorAll('input,select,textarea').forEach(el=>el.disabled=ro);
+  if(started){ $('#u_fUid').disabled=true; $('#u_fStart').disabled=true; }
+  $('#u_timeTip').textContent=started?'生效中：UID 和开始时间不能改，保存后立即生效':'同一 UP 同一时间只能有一条排序';
+  drawEd();
+  $('#u_mFoot').style.display=ro?'none':'flex';
+  $('#u_mask').classList.add('show');
+}
+const close=()=>$('#u_mask').classList.remove('show');
+$('#u_mClose').onclick=close; $('#u_mCancel').onclick=close;
+$('#u_add').onclick=()=>uOpenForm('new');
+
+function bad(id,on,msg){ const f=$(id); f.classList.toggle('bad',on); if(msg) f.querySelector('.msg').textContent=msg; return on; }
+function collect(){
+  const v={uid:$('#u_fUid').value.trim(),start:$('#u_fStart').value,end:$('#u_fEnd').value,pin:ed.pin.slice()};
+  let e=false;
+  e|=bad('#u_r-uid',!UPS[v.uid],v.uid?'该 UP 暂无关联表情包':'请输入 UP 主 UID');
+  let tm='';
+  if(!v.start||!v.end) tm='请选择生效时间';
+  else if(new Date(v.end)<=new Date(v.start)) tm='结束时间需晚于开始时间';
+  else if(new Date(v.end)<=NOW) tm='结束时间需晚于当前时间';
+  if(!tm&&UPS[v.uid]){ const c=conflict(v); if(c) tm=`该 UP 在该时间段已有排序（ID ${c.id}，${fmt(c.start)} 至 ${fmt(c.end)}），请编辑原配置或调整时间`; }
+  e|=bad('#u_r-time',!!tm,tm);
+  e|=bad('#u_r-order',!!ed.u&&!v.pin.length,'请至少固定 1 个表情包');
+  return e?null:v;
+}
+function conflict(v){
+  return cfgs.find(r=>!(mode==='edit'&&r===editing)&&!r.off&&status(r)!=='已结束'&&r.uid===v.uid
+    &&new Date(r.start)<new Date(v.end)&&new Date(v.start)<new Date(r.end));
+}
+function confirmBox(title,text,yes){
+  $('#u_cTitle').textContent=title; $('#u_cText').textContent=text;
+  $('#u_cMask').classList.add('show');
+  $('#u_cYes').onclick=()=>{ $('#u_cMask').classList.remove('show'); yes(); };
+}
+$('#u_cNo').onclick=()=>$('#u_cMask').classList.remove('show');
+function toast(t){ $('#u_toast').textContent=t; $('#u_toast').classList.add('show'); setTimeout(()=>$('#u_toast').classList.remove('show'),1800); }
+function save(v){
+  if(mode==='edit') Object.assign(editing,v);
+  else cfgs.unshift({id:Math.max(...cfgs.map(r=>r.id))+1,off:false,...v});
+  close(); doQuery(); toast(mode==='edit'?'保存成功':'新建成功');
+}
+$('#u_mOk').onclick=()=>{ const v=collect(); if(!v) return; save(v); };
+function uOffline(id){
+  const r=cfgs.find(x=>x.id===id), u=UPS[r.uid];
+  confirmBox('确认下线吗？',`下线后「${u?u.name:r.uid}」评论区立即恢复为线上规则，不可恢复。`,()=>{ r.off=true; doQuery(); toast('已下线'); });
+}
+render(cfgs);
+
+Object.assign(window,{uOpenForm,uOffline,uEdMove,uEdReset,uEdPin,uEdUnpin,UPS_DATA:UPS});
+})();
+</script>
+<script>
+function showSort(on){
+  document.getElementById('viewList').style.display=on?'none':'';
+  document.getElementById('viewSort').style.display=on?'':'none';
+  document.getElementById('sgList').classList.toggle('on',!on);
+  document.getElementById('sgSort').classList.toggle('on',on);
+}
+document.getElementById('sgList').onclick=()=>showSort(false);
+document.getElementById('sgSort').onclick=()=>showSort(true);
+showSort(!new URLSearchParams(location.search).get('list'));   // 默认打开 UP关联表情；加 ?list=1 打开表情面板强插
+</script>
+<script>
+/* 筛选项有值时，右侧显示 x，点击清空该项（不自动查询） */
+document.querySelectorAll('.filters .ctl').forEach(c=>{
+  const el=c.querySelector('.ipt'); if(!el) return;
+  const x=document.createElement('span'); x.className='clr'; x.textContent='✕'; c.appendChild(x);
+  const sync=()=>c.classList.toggle('hv',!!el.value);
+  el.addEventListener('input',sync); el.addEventListener('change',sync);
+  x.onclick=()=>{ el.value=''; sync(); el.dispatchEvent(new Event('change')); if(el.tagName==='INPUT') el.focus(); };
+  c._sync=sync;
+});
+document.querySelectorAll('.filters .f-actions .btn:not(.pri)').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>document.querySelectorAll('.filters .ctl').forEach(c=>c._sync&&c._sync()),0)));
+</script>
+<script>
+/* 表情包 ID / 名称输入后出现下拉，点选填入（含键盘 ↑ ↓ Enter Esc） */
+(function(){
+  const items=()=>Object.entries(PKG).map(([id,name])=>({id,name,icon:ICON[id]||'🎁'}));
+  function attach(input,fill){
+    const wrap=document.createElement('div'); wrap.style.position='relative';
+    input.parentNode.insertBefore(wrap,input); wrap.appendChild(input);
+    const box=document.createElement('div'); box.className='sgl'; wrap.appendChild(box);
+    let act=-1, cur=[], picking=false;
+    const close=()=>{ box.classList.remove('on'); act=-1; };
+    const pick=o=>{ picking=true; input.value=fill==='idname'?o.id+'-'+o.name:fill==='name'?o.name:o.id; close();
+      input.dispatchEvent(new Event('input',{bubbles:true})); input.dispatchEvent(new Event('change',{bubbles:true})); picking=false; };
+    const draw=()=>{
+      const q=input.value.trim().toLowerCase();
+      if(picking||!q||document.activeElement!==input){ close(); return; }
+      cur=items().filter(o=>o.id.startsWith(q)||o.name.toLowerCase().includes(q)).slice(0,8);
+      box.innerHTML=cur.length?cur.map((o,i)=>`<div class="it ${i===act?'act':''}" data-i="${i}"><span>${o.id}-${o.name}</span></div>`).join(''):'<div class="no">没有匹配的表情包</div>';
+      box.classList.add('on');
+    };
+    input.addEventListener('input',()=>{ act=-1; draw(); });
+    input.addEventListener('focus',draw);
+    input.addEventListener('blur',()=>setTimeout(close,120));
+    input.addEventListener('keydown',e=>{
+      if(!box.classList.contains('on')||!cur.length) return;
+      if(e.key==='ArrowDown'){ act=(act+1)%cur.length; draw(); e.preventDefault(); }
+      else if(e.key==='ArrowUp'){ act=(act-1+cur.length)%cur.length; draw(); e.preventDefault(); }
+      else if(e.key==='Enter'&&act>=0){ pick(cur[act]); e.preventDefault(); }
+      else if(e.key==='Escape'){ close(); }
+    });
+    box.addEventListener('mousedown',e=>{ const it=e.target.closest('.it'); if(!it) return; e.preventDefault(); pick(cur[+it.dataset.i]); });
+  }
+  [['#fPkg','id'],['#qPkg','idname'],['#u_qPkg','idname']].forEach(([sel,f])=>{ const el=document.querySelector(sel); if(el) attach(el,f); });
+})();
+</script>
+</body>
+</html>
